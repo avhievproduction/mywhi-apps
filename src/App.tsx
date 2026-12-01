@@ -9,8 +9,23 @@ const lazyNamed = (
   name: string
 ) =>
   lazy(async () => {
-    const mod = await loader();
-    return { default: mod[name] as React.ComponentType };
+    try {
+      const mod = await loader();
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem('mywhi_chunk_reload');
+      }
+      return { default: mod[name] as React.ComponentType };
+    } catch (err) {
+      if (
+        typeof window !== 'undefined' &&
+        typeof sessionStorage !== 'undefined' &&
+        !sessionStorage.getItem('mywhi_chunk_reload')
+      ) {
+        sessionStorage.setItem('mywhi_chunk_reload', '1');
+        window.location.reload();
+      }
+      throw err;
+    }
   });
 
 const PortalPublikPage = lazyNamed(
