@@ -83,7 +83,7 @@ export const AdminLoginPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-canvas flex flex-col justify-center px-4 py-8">
       <div className="mx-auto w-full max-w-5xl space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"

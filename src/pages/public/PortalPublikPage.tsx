@@ -246,18 +246,20 @@ export const PortalPublikPage: React.FC = () => {
     : null;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="min-h-screen overflow-x-hidden bg-canvas text-ink">
       {/* Header Glass */}
       <header className="sticky top-0 z-30 glass-header border-b border-line">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <Logo
-            variant="full"
-            size="sm"
-            subtitle={
-              lembaga?.nama_pesantren ?? 'Pondok Pesantren Wahyu Hidayatul Islam'
-            }
-          />
-          <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <Logo
+              variant="full"
+              size="sm"
+              subtitle={
+                lembaga?.nama_pesantren ?? 'Pondok Pesantren Wahyu Hidayatul Islam'
+              }
+            />
+          </div>
+          <div className="hidden sm:flex items-center gap-2 shrink-0">
             <Link to="/portal/login">
               <Button
                 size="sm"
