@@ -1,0 +1,37 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isValidImage() {
+      return request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Media publik (logo, berita, kalender)
+    match /public/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && isValidImage();
+    }
+
+    // Bukti transfer pembayaran & tabungan
+    match /bukti/{unitGender}/{santriId}/{fileName} {
+      allow read: if isSignedIn() && (
+        request.auth.token.role == 'SUPER_ADMIN'
+        || request.auth.token.santri_id == santriId
+        || request.auth.token.role == 'PEMBAYARAN_UMUM'
+        || request.auth.token.role == 'TABUNGAN_UMUM'
+        || request.auth.token.role == 'PEMBAYARAN_' + unitGender
+        || request.auth.token.role == 'TABUNGAN_' + unitGender
+      );
+      allow write: if isSignedIn() && isValidImage();
+    }
+
+    // Fallback folder migrasi
+    match /migrated/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.token.role == 'SUPER_ADMIN' && isValidImage();
+    }
+  }
+}

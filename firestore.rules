@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return isSignedIn() ? request.auth.token.role : '';
+    }
+
+    function isSuperAdmin() {
+      return role() == 'SUPER_ADMIN';
+    }
+
+    function isWaliOf(santriId) {
+      return role() == 'WALI' && request.auth.token.santri_id == santriId;
+    }
+
+    function matchesUnitRole(unitGender, prefix) {
+      return isSuperAdmin()
+        || role() == prefix + '_UMUM'
+        || (unitGender == 'PUTRA' && role() == prefix + '_PUTRA')
+        || (unitGender == 'PUTRI' && role() == prefix + '_PUTRI');
+    }
+
+    function isAnyStaff(prefix) {
+      return isSuperAdmin()
+        || role() == prefix + '_UMUM'
+        || role() == prefix + '_PUTRA'
+        || role() == prefix + '_PUTRI';
+    }
+
+    // Koleksi publik (baca tanpa login)
+    match /lembaga_settings/{docId} {
+      allow read: if true;
+      allow write: if isSuperAdmin() || role() == 'ADMIN_DATA_MASTER';
+    }
+    match /berita/{docId} {
+      allow read: if resource.data.status == 'TAYANG' || isSuperAdmin() || role() == 'ADMIN_INFORMASI';
+      allow write: if isSuperAdmin() || role() == 'ADMIN_INFORMASI';
+    }
+    match /pengumuman/{docId} {
+      allow read: if true;
+      allow write: if isSuperAdmin() || role() == 'ADMIN_INFORMASI';
+    }
+    match /kalender_agenda/{docId} {
+      allow read: if true;
+      allow write: if isSuperAdmin() || role() == 'ADMIN_INFORMASI';
+    }
+    match /doa_harian/{docId} {
+      allow read: if true;
+      allow write: if isSuperAdmin() || role() == 'ADMIN_INFORMASI';
+    }
+
+    // Data Master
+    match /santri/{docId} {
+      allow read: if isSignedIn() && (isSuperAdmin() || role() == 'ADMIN_DATA_MASTER' || isAnyStaff('AKADEMIK') || isAnyStaff('KEAMANAN') || isAnyStaff('PEMBAYARAN') || isAnyStaff('TABUNGAN') || isWaliOf(docId));
+      allow write: if isSuperAdmin() || role() == 'ADMIN_DATA_MASTER';
+    }
+    match /santri_verifikasi_data/{docId} {
+      allow read: if isSuperAdmin() || role() == 'ADMIN_DATA_MASTER' || isWaliOf(resource.data.santri_id);
+      allow create: if isWaliOf(request.resource.data.santri_id) && request.resource.data.status == 'MENUNGGU';
+      allow update, delete: if isSuperAdmin() || role() == 'ADMIN_DATA_MASTER';
+    }
+    match /{col}/{docId} {
+      allow read: if col in ['kelas', 'sarpras_ruangan', 'guru', 'pengurus', 'tahun_ajaran', 'sesi_jam'] && isSignedIn();
+      allow write: if col in ['kelas', 'sarpras_ruangan', 'guru', 'pengurus', 'tahun_ajaran', 'sesi_jam'] && (isSuperAdmin() || role() == 'ADMIN_DATA_MASTER');
+    }
+
+    // Akademik
+    match /{col}/{docId} {
+      allow read: if col in ['pembelajaran', 'ujian_syarat_master', 'ujian_persyaratan', 'nilai_rapor']
+        && (isAnyStaff('AKADEMIK') || (col != 'ujian_syarat_master' && isWaliOf(resource.data.santri_id)) || (col == 'ujian_syarat_master' && isSignedIn()));
+      allow write: if col in ['pembelajaran', 'ujian_syarat_master', 'ujian_persyaratan', 'nilai_rapor'] && isAnyStaff('AKADEMIK');
+    }
+
+    // Keamanan (Isolasi Gender)
+    match /keamanan_perizinan/{docId} {
+      allow read: if matchesUnitRole(resource.data.unit_gender, 'KEAMANAN') || isWaliOf(resource.data.santri_id);
+      allow create: if matchesUnitRole(request.resource.data.unit_gender, 'KEAMANAN')
+        || (isWaliOf(request.resource.data.santri_id) && request.resource.data.status == 'MENUNGGU_PERSETUJUAN');
+      allow update: if matchesUnitRole(resource.data.unit_gender, 'KEAMANAN');
+      allow delete: if isSuperAdmin();
+    }
+    match /{col}/{docId} {
+      allow read: if col in ['keamanan_pelanggaran', 'keamanan_denda']
+        && (matchesUnitRole(resource.data.unit_gender, 'KEAMANAN') || isWaliOf(resource.data.santri_id));
+      allow write: if col in ['keamanan_pelanggaran', 'keamanan_denda'] && matchesUnitRole(request.resource.data.unit_gender, 'KEAMANAN');
+      allow delete: if col in ['keamanan_pelanggaran', 'keamanan_denda'] && isSuperAdmin();
+    }
+
+    // Pembayaran (Isolasi Gender & Hak Khusus)
+    match /{col}/{docId} {
+      allow read: if col in ['master_biaya', 'tarif_khusus_biaya', 'paket_biaya'] && isSignedIn();
+      allow write: if col in ['master_biaya', 'tarif_khusus_biaya', 'paket_biaya'] && isAnyStaff('PEMBAYARAN');
+    }
+    match /tagihan_santri/{docId} {
+      allow read: if matchesUnitRole(resource.data.unit_gender, 'PEMBAYARAN') || isWaliOf(resource.data.santri_id);
+      allow write: if matchesUnitRole(request.resource.data.unit_gender, 'PEMBAYARAN');
+    }
+    match /{col}/{docId} {
+      allow read: if col in ['pembayaran_transaksi', 'pembayaran_transaksi_item']
+        && (matchesUnitRole(resource.data.unit_gender, 'PEMBAYARAN') || isWaliOf(resource.data.santri_id));
+      allow create, update: if col in ['pembayaran_transaksi', 'pembayaran_transaksi_item']
+        && matchesUnitRole(request.resource.data.unit_gender, 'PEMBAYARAN');
+      allow delete: if col in ['pembayaran_transaksi', 'pembayaran_transaksi_item'] && isSuperAdmin();
+    }
+    match /pembayaran_verifikasi_wali/{docId} {
+      allow read: if matchesUnitRole(resource.data.unit_gender, 'PEMBAYARAN') || isWaliOf(resource.data.santri_id);
+      allow create: if isWaliOf(request.resource.data.santri_id) && request.resource.data.status == 'MENUNGGU';
+      allow update: if matchesUnitRole(resource.data.unit_gender, 'PEMBAYARAN');
+      allow delete: if isSuperAdmin();
+    }
+    match /beasiswa/{docId} {
+      allow read: if matchesUnitRole(resource.data.unit_gender, 'PEMBAYARAN');
+      allow create: if matchesUnitRole(request.resource.data.unit_gender, 'PEMBAYARAN');
+      allow update: if isSuperAdmin() || role() == 'PEMBAYARAN_UMUM';
+      allow delete: if isSuperAdmin();
+    }
+    match /alokasi_setoran/{docId} {
+      allow read, write: if matchesUnitRole(request.resource.data.unit_gender, 'PEMBAYARAN');
+    }
+
+    // Tabungan (Isolasi Gender & Opt-In)
+    match /tabungan_rekening/{docId} {
+      allow read: if matchesUnitRole(resource.data.unit_gender, 'TABUNGAN') || isWaliOf(resource.data.santri_id);
+      allow create: if matchesUnitRole(request.resource.data.unit_gender, 'TABUNGAN')
+        || (isWaliOf(request.resource.data.santri_id) && request.resource.data.status == 'MENUNGGU_PERSETUJUAN');
+      allow update: if matchesUnitRole(resource.data.unit_gender, 'TABUNGAN');
+      allow delete: if isSuperAdmin();
+    }
+    match /tabungan_mutasi/{docId} {
+      allow read: if matchesUnitRole(resource.data.unit_gender, 'TABUNGAN') || isWaliOf(resource.data.santri_id);
+      allow create, update: if matchesUnitRole(request.resource.data.unit_gender, 'TABUNGAN');
+      allow delete: if isSuperAdmin();
+    }
+    match /tabungan_pengajuan_setor/{docId} {
+      allow read: if matchesUnitRole(resource.data.unit_gender, 'TABUNGAN') || isWaliOf(resource.data.santri_id);
+      allow create: if isWaliOf(request.resource.data.santri_id) && request.resource.data.status == 'MENUNGGU';
+      allow update: if matchesUnitRole(resource.data.unit_gender, 'TABUNGAN');
+      allow delete: if isSuperAdmin();
+    }
+
+    // Pengaduan, Notifikasi, Log, Sistem
+    match /pengaduan_saran/{docId} {
+      allow read: if isSuperAdmin() || role() == 'ADMIN_INFORMASI' || isWaliOf(resource.data.santri_id);
+      allow create: if isWaliOf(request.resource.data.santri_id);
+      allow update, delete: if isSuperAdmin() || role() == 'ADMIN_INFORMASI';
+    }
+    match /notifikasi/{docId} {
+      allow read, update: if isSignedIn();
+      allow create: if isSignedIn();
+      allow delete: if isSuperAdmin();
+    }
+    match /activity_logs/{docId} {
+      allow read: if isSuperAdmin();
+      allow create: if isSignedIn();
+      allow update, delete: if false; // Audit log immutable
+    }
+    match /counters/{docId} {
+      allow read, write: if isSignedIn();
+    }
+    match /{col}/{docId} {
+      allow read: if col in ['users', 'system_settings', 'restore_points'] && isSignedIn();
+      allow write: if col in ['users', 'system_settings', 'restore_points'] && isSuperAdmin();
+    }
+  }
+}

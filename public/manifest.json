@@ -1,0 +1,21 @@
+{
+  "name": "MyWHI — Pondok Pesantren Wahyu Hidayatul Islam",
+  "short_name": "MyWHI",
+  "description": "Portal Resmi & Sistem Informasi Manajemen Pondok Pesantren Wahyu Hidayatul Islam",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F9F4",
+  "theme_color": "#1B7E3C",
+  "icons": [
+    {
+      "src": "/logo-mywhi.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo-mywhi.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

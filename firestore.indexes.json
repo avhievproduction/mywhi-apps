@@ -1,0 +1,69 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "santri",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "unit_gender", "order": "ASCENDING" },
+        { "fieldPath": "status_santri", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "tagihan_santri",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "unit_gender", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "pembayaran_transaksi",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "unit_gender", "order": "ASCENDING" },
+        { "fieldPath": "waktu_bayar", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "pembayaran_verifikasi_wali",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "unit_gender", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "tabungan_rekening",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "unit_gender", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "tabungan_mutasi",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "unit_gender", "order": "ASCENDING" },
+        { "fieldPath": "waktu_transaksi", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "keamanan_perizinan",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "unit_gender", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "keamanan_denda",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "unit_gender", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
