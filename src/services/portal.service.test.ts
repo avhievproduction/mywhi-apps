@@ -3,8 +3,11 @@ import { repo } from '@/repositories';
 import {
   calculateOfflinePrayerSchedule,
   getHijriStripDays,
+  getMonthlyHijriCalendar,
+  getMonthlyPrayerSchedule,
   getNextPrayerCountdown,
 } from './prayer.service';
+import { JUZ_BOUNDARIES } from './quran.service';
 import { waliAuthService } from './wali-auth.service';
 import { waliPortalService } from './wali-portal.service';
 
@@ -34,6 +37,18 @@ describe('prayer.service & wali-auth.service (Tahap 11)', () => {
     const strip = getHijriStripDays(new Date('2026-12-02T08:00:00+07:00'), 0, 2);
     expect(strip).toHaveLength(5);
     expect(strip[2]!.isToday).toBe(true);
+
+    const monthlyPrayer = getMonthlyPrayerSchedule(2026, 12);
+    expect(monthlyPrayer).toHaveLength(31);
+    expect(monthlyPrayer[0]!.imsak).toMatch(/^\d{2}:\d{2}$/);
+    expect(monthlyPrayer[0]!.terbit).toMatch(/^\d{2}:\d{2}$/);
+
+    const hijriCal = getMonthlyHijriCalendar(2026, 12, 0);
+    expect(hijriCal.cells).toHaveLength(31);
+    expect(hijriCal.hijriMonthRange.length).toBeGreaterThan(0);
+
+    expect(JUZ_BOUNDARIES).toHaveLength(30);
+    expect(JUZ_BOUNDARIES[29]!.endSurah).toBe(114);
   });
 
   it('mengunci login wali 15 menit setelah 5x salah NIS dan menolak akun diblokir tanpa membocorkan NIS', async () => {

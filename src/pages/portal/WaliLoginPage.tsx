@@ -105,6 +105,19 @@ export const WaliLoginPage: React.FC = () => {
           <StatusBadge status="AKTIF" label="Akses Wali Aman" />
         </div>
 
+        {/* Switcher Login Wali / Pengurus */}
+        <div className="grid grid-cols-2 rounded-card border border-line bg-surface p-1 shadow-xs">
+          <div className="rounded-base bg-primary px-3 py-2 text-center text-xs font-extrabold text-white shadow-xs">
+            Wali Santri
+          </div>
+          <Link
+            to="/admin/login"
+            className="rounded-base px-3 py-2 text-center text-xs font-bold text-muted hover:text-primary transition-colors"
+          >
+            Pengurus / Admin
+          </Link>
+        </div>
+
         <Card className="p-6 space-y-5">
           <div className="space-y-2">
             <Logo variant="full" size="md" subtitle="Portal Wali Santri WHI" />

@@ -255,3 +255,177 @@ export function getHijriStripDays(
 
   return result;
 }
+
+export interface MonthlyPrayerDay extends PrayerSchedule {
+  dayNum: number;
+  dayName: string;
+  imsak: string;
+  terbit: string;
+}
+
+export function getMonthlyPrayerSchedule(
+  year: number,
+  month1to12: number,
+  sys?: SystemSettings | null
+): MonthlyPrayerDay[] {
+  const lat = sys?.koordinat_sholat?.lat ?? -8.1335;
+  const lng = sys?.koordinat_sholat?.lng ?? 113.2248;
+  const kota = sys?.kota_jadwal_sholat ?? 'Lumajang';
+  const kor = sys?.koreksi_sholat_menit;
+
+  const coords = new Coordinates(lat, lng);
+  const params = new CalculationParameters('Other', 20, 18);
+  params.madhab = Madhab.Shafi;
+  const ihtiyati = 2;
+
+  const daysInMonth = new Date(year, month1to12, 0).getDate();
+  const rows: MonthlyPrayerDay[] = [];
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = new Date(Date.UTC(year, month1to12 - 1, day, 5, 0, 0));
+    const pt = new PrayerTimes(coords, date, params);
+    const subuh = formatDateHHmmWIB(
+      addMinutesToDate(pt.fajr, ihtiyati + (kor?.subuh ?? 0))
+    );
+    const imsak = applyCorrectionHHmm(subuh, -10);
+    const terbit = formatDateHHmmWIB(pt.sunrise);
+    const dateISO = `${year}-${pad2(month1to12)}-${pad2(day)}`;
+    const localDate = new Date(year, month1to12 - 1, day);
+
+    rows.push({
+      dateISO,
+      dayNum: day,
+      dayName: localDate.toLocaleDateString('id-ID', { weekday: 'short' }),
+      kota,
+      imsak,
+      subuh,
+      terbit,
+      dzuhur: formatDateHHmmWIB(
+        addMinutesToDate(pt.dhuhr, ihtiyati + (kor?.dzuhur ?? 0))
+      ),
+      ashar: formatDateHHmmWIB(
+        addMinutesToDate(pt.asr, ihtiyati + (kor?.ashar ?? 0))
+      ),
+      maghrib: formatDateHHmmWIB(
+        addMinutesToDate(pt.maghrib, ihtiyati + (kor?.maghrib ?? 0))
+      ),
+      isya: formatDateHHmmWIB(
+        addMinutesToDate(pt.isha, ihtiyati + (kor?.isya ?? 0))
+      ),
+      source: 'PERKIRAAN_OFFLINE',
+    });
+  }
+
+  return rows;
+}
+
+export interface HijriCalendarCell {
+  dateISO: string;
+  masehiDay: number;
+  hijriDay: number;
+  hijriMonth: number;
+  hijriMonthName: string;
+  hijriYear: number;
+  isToday: boolean;
+  isFriday: boolean;
+  isAyyamulBidh: boolean;
+  islamicHoliday?: string;
+}
+
+const ISLAMIC_HOLIDAYS: Record<string, string> = {
+  '1-1': 'Tahun Baru Islam (1 Muharram)',
+  '1-10': 'Hari Asyura (10 Muharram)',
+  '3-12': 'Maulid Nabi Muhammad SAW',
+  '7-27': "Isra Mi'raj Nabi Muhammad SAW",
+  '9-1': 'Awal Ramadhan',
+  '9-17': "Nuzulul Qur'an",
+  '10-1': 'Idul Fitri (1 Syawal)',
+  '12-9': 'Hari Arafah (9 Dzulhijjah)',
+  '12-10': 'Idul Adha (10 Dzulhijjah)',
+};
+
+export function getMonthlyHijriCalendar(
+  year: number,
+  month1to12: number,
+  hijriOffsetDays = 0,
+  nowDate: Date = new Date()
+): {
+  masehiMonthLabel: string;
+  hijriMonthRange: string;
+  firstWeekdaySunday0: number;
+  cells: HijriCalendarCell[];
+} {
+  const todayIso = `${nowDate.getFullYear()}-${pad2(nowDate.getMonth() + 1)}-${pad2(nowDate.getDate())}`;
+  const daysInMonth = new Date(year, month1to12, 0).getDate();
+  const firstWeekdaySunday0 = new Date(year, month1to12 - 1, 1).getDay();
+  const masehiMonthLabel = new Date(year, month1to12 - 1, 1).toLocaleDateString(
+    'id-ID',
+    { month: 'long', year: 'numeric' }
+  );
+
+  const cells: HijriCalendarCell[] = [];
+  const monthNamesSeen: string[] = [];
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, month1to12 - 1, day, 12, 0, 0);
+    const hijriD = new Date(d.getTime() + hijriOffsetDays * 86_400_000);
+    const dateISO = `${year}-${pad2(month1to12)}-${pad2(day)}`;
+
+    let hijriDay = 1;
+    let hijriMonth = 1;
+    let hijriYear = 1448;
+    let hijriMonthName = '';
+
+    try {
+      const numParts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+        day: 'numeric',
+        month: 'numeric',
+        year: 'numeric',
+      }).formatToParts(hijriD);
+      hijriDay = Number(
+        numParts.find((p) => p.type === 'day')?.value ?? '1'
+      );
+      hijriMonth = Number(
+        numParts.find((p) => p.type === 'month')?.value ?? '1'
+      );
+      hijriYear = Number(
+        numParts.find((p) => p.type === 'year')?.value ?? '1448'
+      );
+
+      const idParts = new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura', {
+        month: 'long',
+        year: 'numeric',
+      }).formatToParts(hijriD);
+      const mName = idParts.find((p) => p.type === 'month')?.value ?? '';
+      hijriMonthName = mName;
+      const fullLabel = `${mName} ${hijriYear} H`;
+      if (mName && !monthNamesSeen.includes(fullLabel)) {
+        monthNamesSeen.push(fullLabel);
+      }
+    } catch {
+      hijriMonthName = '-';
+    }
+
+    const holiday = ISLAMIC_HOLIDAYS[`${hijriMonth}-${hijriDay}`];
+
+    cells.push({
+      dateISO,
+      masehiDay: day,
+      hijriDay,
+      hijriMonth,
+      hijriMonthName,
+      hijriYear,
+      isToday: dateISO === todayIso,
+      isFriday: d.getDay() === 5,
+      isAyyamulBidh: hijriDay === 13 || hijriDay === 14 || hijriDay === 15,
+      islamicHoliday: holiday,
+    });
+  }
+
+  return {
+    masehiMonthLabel,
+    hijriMonthRange: monthNamesSeen.join(' — '),
+    firstWeekdaySunday0,
+    cells,
+  };
+}

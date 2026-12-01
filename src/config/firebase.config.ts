@@ -12,6 +12,7 @@ export const FIREBASE_CONFIG = {
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ?? '',
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? '',
   appId: import.meta.env.VITE_FIREBASE_APP_ID ?? '',
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID ?? '',
 } as const;
 
 export function isFirebaseConfigured(): boolean {
@@ -19,6 +20,9 @@ export function isFirebaseConfigured(): boolean {
 }
 
 export function getDataMode(): DataMode {
+  if (import.meta.env.MODE === 'test' || import.meta.env.VITEST) {
+    return 'local';
+  }
   const envMode = import.meta.env.VITE_DATA_MODE;
   if (envMode === 'firebase' && isFirebaseConfigured()) {
     return 'firebase';

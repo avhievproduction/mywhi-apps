@@ -91,12 +91,17 @@ export const AdminLoginPage: React.FC = () => {
             <ArrowLeft className="h-4 w-4" />
             <span>Kembali ke Portal Publik</span>
           </Link>
-          <Link
-            to="/portal/login"
-            className="text-xs font-semibold text-muted hover:text-primary"
-          >
-            Masuk Portal Wali Santri →
-          </Link>
+          <div className="grid grid-cols-2 rounded-card border border-line bg-surface p-1 shadow-xs">
+            <Link
+              to="/portal/login"
+              className="rounded-base px-3 py-1.5 text-center text-xs font-bold text-muted hover:text-primary transition-colors"
+            >
+              Wali Santri
+            </Link>
+            <div className="rounded-base bg-primary px-3 py-1.5 text-center text-xs font-extrabold text-white shadow-xs">
+              Pengurus / Admin
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
