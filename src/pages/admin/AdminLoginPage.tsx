@@ -19,10 +19,7 @@ import {
   Logo,
   StatusBadge,
 } from '@/components/shared';
-import { getRoleConfig } from '@/config/rbac.config';
-import { DEMO_ADMIN_PASSWORD, repo } from '@/repositories';
 import { useAuthStore } from '@/stores/auth.store';
-import type { User as UserEntity } from '@/types';
 
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -35,7 +32,6 @@ export const AdminLoginPage: React.FC = () => {
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [demoUsers, setDemoUsers] = useState<UserEntity[]>([]);
 
   const redirectTo =
     (location.state as { from?: string } | null)?.from ?? '/admin';
@@ -49,12 +45,6 @@ export const AdminLoginPage: React.FC = () => {
     }
   }, [adminSession, navigate, redirectTo]);
 
-  useEffect(() => {
-    if (import.meta.env.DEV) {
-      void repo.list('users').then(setDemoUsers);
-    }
-  }, []);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -67,23 +57,6 @@ export const AdminLoginPage: React.FC = () => {
         navigate('/admin/ubah-sandi', { replace: true });
       } else {
         navigate(redirectTo, { replace: true });
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleQuickDemoLogin = async (u: UserEntity) => {
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await loginAdmin(u.username, DEMO_ADMIN_PASSWORD, true);
-      if (res.ok) {
-        navigate(res.mustChangePassword ? '/admin/ubah-sandi' : redirectTo, {
-          replace: true,
-        });
-      } else {
-        setError(res.error ?? 'Gagal login akun demo.');
       }
     } finally {
       setLoading(false);
@@ -240,55 +213,6 @@ export const AdminLoginPage: React.FC = () => {
             </form>
           </Card>
         </div>
-
-        {/* Panel Akun Demo (khusus mode pengembangan) */}
-        {import.meta.env.DEV && (
-          <Card className="p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-base bg-secondary-soft text-secondary-dark">
-                  <ShieldCheck className="h-4 w-4" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-extrabold text-tertiary">
-                    Akun Demo Pengembang (15 Role)
-                  </h2>
-                  <p className="text-[11px] text-muted">
-                    Hanya tampil di mode pengembangan • Sandi default:{' '}
-                    <code className="font-mono font-bold text-primary">
-                      {DEMO_ADMIN_PASSWORD}
-                    </code>
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 md:grid-cols-5">
-              {demoUsers.map((u) => {
-                const cfg = getRoleConfig(u.role);
-                return (
-                  <button
-                    key={u.id}
-                    type="button"
-                    disabled={loading}
-                    onClick={() => void handleQuickDemoLogin(u)}
-                    className="flex flex-col items-start rounded-base border border-line bg-canvas/70 px-3 py-2 text-left transition-all hover:border-primary hover:bg-hover focus:outline-none focus:ring-2 focus:ring-secondary/40"
-                  >
-                    <span className="text-xs font-extrabold text-tertiary">
-                      {cfg.shortLabel}
-                    </span>
-                    <span className="mt-0.5 font-mono text-[11px] text-primary">
-                      {u.username}
-                    </span>
-                    <span className="mt-0.5 truncate w-full text-[10px] text-muted">
-                      {cfg.genderScope}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </Card>
-        )}
       </div>
     </div>
   );
