@@ -8,13 +8,10 @@ import {
   Clock,
   Download,
   HelpCircle,
-  Home,
-  LogIn,
   Megaphone,
   MessageCircle,
   Newspaper,
   Phone,
-  ShieldCheck,
   Sparkles,
   ZoomIn,
   ZoomOut,
@@ -24,7 +21,6 @@ import {
   Card,
   CopyButton,
   HeroCard,
-  Logo,
   Modal,
   SearchInput,
   SectionHeader,
@@ -42,16 +38,12 @@ import {
   type PrayerSchedule,
 } from '@/services/prayer.service';
 import { settingsService } from '@/services/settings.service';
-import { HijriCalendarSection } from '@/components/public/HijriCalendarSection';
-import { MonthlyPrayerModal } from '@/components/public/MonthlyPrayerModal';
-import { QuranReaderSection } from '@/components/public/QuranReaderSection';
 import type {
   Berita,
   DoaHarian,
   KalenderAgenda,
   LembagaSettings,
   Pengumuman,
-  SystemSettings,
 } from '@/types';
 import { formatTanggalID, normalizeWA, toISOJakarta } from '@/utils/formatters';
 
@@ -86,8 +78,6 @@ export const PortalPublikPage: React.FC = () => {
   const [agendaAll, setAgendaAll] = useState<KalenderAgenda[]>([]);
   const [doaList, setDoaList] = useState<DoaHarian[]>([]);
   const [hijriOffset, setHijriOffset] = useState(0);
-  const [sysSettings, setSysSettings] = useState<SystemSettings | null>(null);
-  const [monthlyPrayerOpen, setMonthlyPrayerOpen] = useState(false);
 
   const [prayerSchedule, setPrayerSchedule] = useState<PrayerSchedule | null>(
     null
@@ -105,20 +95,6 @@ export const PortalPublikPage: React.FC = () => {
   );
   const [kalenderDocModal, setKalenderDocModal] =
     useState<KalenderAgenda | null>(null);
-  const [activeMobileNav, setActiveMobileNav] = useState<
-    'beranda' | 'alquran' | 'sholat' | 'hijriyah'
-  >('beranda');
-
-  const scrollToSection = (
-    sectionId: string,
-    navKey: 'beranda' | 'alquran' | 'sholat' | 'hijriyah'
-  ) => {
-    setActiveMobileNav(navKey);
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
 
   // FAQ accordion
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -146,7 +122,6 @@ export const PortalPublikPage: React.FC = () => {
         }),
       ]);
       setLembaga(lem);
-      setSysSettings(sys);
       setHijriOffset(sys?.hijri_offset_days ?? 0);
 
       const publishedBerita = brt
@@ -246,46 +221,7 @@ export const PortalPublikPage: React.FC = () => {
     : null;
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-canvas text-ink">
-      {/* Header Glass */}
-      <header className="sticky top-0 z-30 glass-header border-b border-line">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0">
-            <Logo
-              variant="full"
-              size="sm"
-              subtitle={
-                lembaga?.nama_pesantren ?? 'Pondok Pesantren Wahyu Hidayatul Islam'
-              }
-            />
-          </div>
-          <div className="hidden sm:flex items-center gap-2 shrink-0">
-            <Link to="/portal/login">
-              <Button
-                size="sm"
-                variant="ghost"
-                leftIcon={<LogIn className="h-4 w-4" />}
-              >
-                Portal Wali
-              </Button>
-            </Link>
-            <Link to="/admin/login">
-              <Button
-                size="sm"
-                variant="primary"
-                leftIcon={<ShieldCheck className="h-4 w-4" />}
-              >
-                Admin
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main
-        id="publik-beranda"
-        className="mx-auto max-w-5xl space-y-6 px-4 py-5 pb-24 md:pb-16"
-      >
+    <div className="space-y-6">
         {/* Banner PWA Install */}
         {installPrompt && (
           <Card className="border-primary/30 bg-hover/70 flex flex-wrap items-center justify-between gap-3">
@@ -419,54 +355,72 @@ export const PortalPublikPage: React.FC = () => {
               })}
             </div>
 
-            <div className="flex justify-end">
-              <Button
-                size="sm"
-                variant="accent"
-                leftIcon={<Calendar className="h-4 w-4" />}
-                onClick={() => setMonthlyPrayerOpen(true)}
-              >
-                Lihat Jadwal Sholat 1 Bulan
-              </Button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Link to="/alquran">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="!border-white/40 !text-white hover:!bg-white/10"
+                  leftIcon={<BookOpen className="h-4 w-4" />}
+                >
+                  Baca Al-Qur&apos;an
+                </Button>
+              </Link>
+              <Link to="/jadwal-sholat">
+                <Button
+                  size="sm"
+                  variant="accent"
+                  leftIcon={<Calendar className="h-4 w-4" />}
+                >
+                  Lihat Jadwal 1 Bulan
+                </Button>
+              </Link>
             </div>
           </div>
         )}
 
         {/* STRIP TANGGAL HIJRIAH + MASEHI BERGULIR HORIZONTAL */}
-        <div className="flex gap-2.5 overflow-x-auto pb-1">
-          {hijriStrip.map((d) => (
-            <div
-              key={d.iso}
-              className={`min-w-[116px] shrink-0 rounded-card border p-3 text-center ${
-                d.isToday
-                  ? 'border-primary bg-primary text-white shadow-sm'
-                  : 'border-line bg-hover/60 text-ink'
-              }`}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold text-tertiary">
+              Penanggalan Hijriyah Pekan Ini
+            </span>
+            <Link
+              to="/kalender-hijriyah"
+              className="text-xs font-bold text-primary hover:underline"
             >
-              <p
-                className={`text-[10px] font-bold uppercase ${
-                  d.isToday ? 'text-secondary' : 'text-muted'
+              Kalender Lengkap →
+            </Link>
+          </div>
+          <div className="flex gap-2.5 overflow-x-auto pb-1">
+            {hijriStrip.map((d) => (
+              <div
+                key={d.iso}
+                className={`min-w-[116px] shrink-0 rounded-card border p-3 text-center ${
+                  d.isToday
+                    ? 'border-primary bg-primary text-white shadow-sm'
+                    : 'border-line bg-hover/60 text-ink'
                 }`}
               >
-                {d.isToday ? 'Hari Ini' : d.dayName}
-              </p>
-              <p className="text-sm font-extrabold mt-0.5">{d.masehiLabel}</p>
-              <p
-                className={`text-[11px] mt-0.5 ${
-                  d.isToday ? 'text-white/90' : 'text-primary font-semibold'
-                }`}
-              >
-                {d.hijriLabel}
-              </p>
-            </div>
-          ))}
+                <p
+                  className={`text-[10px] font-bold uppercase ${
+                    d.isToday ? 'text-secondary' : 'text-muted'
+                  }`}
+                >
+                  {d.isToday ? 'Hari Ini' : d.dayName}
+                </p>
+                <p className="text-sm font-extrabold mt-0.5">{d.masehiLabel}</p>
+                <p
+                  className={`text-[11px] mt-0.5 ${
+                    d.isToday ? 'text-white/90' : 'text-primary font-semibold'
+                  }`}
+                >
+                  {d.hijriLabel}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
-
-        {/* KALENDER HIJRIYAH & MASEHI BULANAN LENGKAP */}
-        <HijriCalendarSection
-          hijriOffsetDays={hijriOffset}
-          agendaJadwal={agendaJadwal}
-        />
 
         {/* PENGUMUMAN & AGENDA */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -616,9 +570,6 @@ export const PortalPublikPage: React.FC = () => {
             </div>
           )}
         </Card>
-
-        {/* AL-QUR'AN DIGITAL (114 SURAH & 30 JUZ) */}
-        <QuranReaderSection />
 
         {/* KUMPULAN DOA HARIAN */}
         <Card className="space-y-4">
@@ -779,13 +730,6 @@ export const PortalPublikPage: React.FC = () => {
             </div>
           </div>
         </Card>
-      </main>
-
-      <MonthlyPrayerModal
-        open={monthlyPrayerOpen}
-        onClose={() => setMonthlyPrayerOpen(false)}
-        sysSettings={sysSettings}
-      />
 
       {/* Modal Pratinjau Kalender Akademik Resmi */}
       <Modal
@@ -819,66 +763,6 @@ export const PortalPublikPage: React.FC = () => {
           </div>
         )}
       </Modal>
-
-      {/* Bottom Navigation Bar (Khusus Mode HP / Mobile) */}
-      <nav
-        aria-label="Navigasi Utama Portal Publik"
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-line bg-surface/95 backdrop-blur-md md:hidden"
-      >
-        <div className="mx-auto grid max-w-lg grid-cols-5">
-          {[
-            {
-              key: 'beranda' as const,
-              label: 'Beranda',
-              icon: Home,
-              onClick: () => scrollToSection('publik-beranda', 'beranda'),
-            },
-            {
-              key: 'alquran' as const,
-              label: "Al-Qur'an",
-              icon: BookOpen,
-              onClick: () => scrollToSection('publik-alquran', 'alquran'),
-            },
-            {
-              key: 'sholat' as const,
-              label: 'Sholat',
-              icon: Clock,
-              onClick: () => scrollToSection('publik-sholat', 'sholat'),
-            },
-            {
-              key: 'hijriyah' as const,
-              label: 'Hijriyah',
-              icon: Calendar,
-              onClick: () => scrollToSection('publik-hijriyah', 'hijriyah'),
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            const isActive = activeMobileNav === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={item.onClick}
-                className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-bold transition-colors ${
-                  isActive
-                    ? 'text-primary'
-                    : 'text-muted hover:text-tertiary'
-                }`}
-              >
-                <Icon className={`h-5 w-5 ${isActive ? 'text-primary' : ''}`} />
-                <span className="truncate">{item.label}</span>
-              </button>
-            );
-          })}
-          <Link
-            to="/portal/login"
-            className="flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-bold text-muted hover:text-primary transition-colors"
-          >
-            <LogIn className="h-5 w-5" />
-            <span className="truncate">Login</span>
-          </Link>
-        </div>
-      </nav>
     </div>
   );
 };

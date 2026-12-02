@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { ErrorBoundary, ToastContainer } from '@/components/shared';
 import { WaliPortalLayout } from '@/pages/portal/WaliPortalShell';
+import { PublicPortalLayout } from '@/pages/public/PublicPortalLayout';
 
 const lazyNamed = (
   loader: () => Promise<Record<string, unknown>>,
@@ -31,6 +32,18 @@ const lazyNamed = (
 const PortalPublikPage = lazyNamed(
   () => import('@/pages/public/PortalPublikPage'),
   'PortalPublikPage'
+);
+const PublicQuranPage = lazyNamed(
+  () => import('@/pages/public/PublicQuranPage'),
+  'PublicQuranPage'
+);
+const PublicPrayerPage = lazyNamed(
+  () => import('@/pages/public/PublicPrayerPage'),
+  'PublicPrayerPage'
+);
+const PublicHijriPage = lazyNamed(
+  () => import('@/pages/public/PublicHijriPage'),
+  'PublicHijriPage'
 );
 const BeritaDetailPage = lazyNamed(
   () => import('@/pages/public/BeritaDetailPage'),
@@ -239,8 +252,13 @@ export const App: React.FC = () => {
       <ErrorBoundary>
         <Suspense fallback={<RouteFallback />}>
           <Routes>
-            {/* Portal Publik */}
-            <Route path="/" element={<PortalPublikPage />} />
+            {/* Portal Publik (Navbar Bawah HP + Navbar Tengah Desktop) */}
+            <Route element={<PublicPortalLayout />}>
+              <Route path="/" element={<PortalPublikPage />} />
+              <Route path="/alquran" element={<PublicQuranPage />} />
+              <Route path="/jadwal-sholat" element={<PublicPrayerPage />} />
+              <Route path="/kalender-hijriyah" element={<PublicHijriPage />} />
+            </Route>
             <Route path="/berita/:id" element={<BeritaDetailPage />} />
 
             {/* Login & Portal Wali Santri */}
