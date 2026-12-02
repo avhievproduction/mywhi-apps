@@ -44,7 +44,7 @@ export const ToastContainer: React.FC = () => {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+      className="pointer-events-none fixed bottom-20 left-0 right-0 z-[100] mx-auto flex w-full max-w-sm flex-col gap-2 px-4 md:bottom-5 md:left-auto md:right-5 md:mx-0 md:px-0"
     >
       {toasts.map((toast) => {
         const st = TOAST_STYLE[toast.type];
@@ -52,7 +52,7 @@ export const ToastContainer: React.FC = () => {
           <div
             key={toast.id}
             role="status"
-            className={`flex items-start gap-3 rounded-card border p-3.5 shadow-floating ${st.classes}`}
+            className={`pointer-events-auto flex items-start gap-3 rounded-card border p-3.5 shadow-floating ${st.classes}`}
           >
             {st.icon}
             <div className="min-w-0 flex-1">

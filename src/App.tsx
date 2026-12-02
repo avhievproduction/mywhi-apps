@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { ErrorBoundary, ToastContainer } from '@/components/shared';
 import { WaliPortalLayout } from '@/pages/portal/WaliPortalShell';
+import { PortalPublikPage } from '@/pages/public/PortalPublikPage';
 import { PublicPortalLayout } from '@/pages/public/PublicPortalLayout';
 
 const lazyNamed = (
@@ -29,10 +30,6 @@ const lazyNamed = (
     }
   });
 
-const PortalPublikPage = lazyNamed(
-  () => import('@/pages/public/PortalPublikPage'),
-  'PortalPublikPage'
-);
 const PublicQuranPage = lazyNamed(
   () => import('@/pages/public/PublicQuranPage'),
   'PublicQuranPage'
